@@ -38,18 +38,6 @@ const SCORECARD = (() => {
     return valid ? cleaned : null;
   }
 
-  function decodeAnswers(str) {
-    if (!str || typeof str !== 'string') return null;
-    const cleaned = str.replace(/[^1-5]/g, '');
-    if (cleaned.length !== config.questions.length) return null;
-    return cleaned.split('').map(Number);
-  }
-
-  function encodeAnswers(values) {
-    const cleaned = sanitizeValues(values);
-    return cleaned ? cleaned.join('') : '';
-  }
-
   function analyze(values) {
     const cleaned = sanitizeValues(values);
     if (!cleaned) return null;
@@ -93,6 +81,10 @@ const SCORECARD = (() => {
     return 'Strong';
   }
 
-  return { config, sanitizeValues, decodeAnswers, encodeAnswers, analyze, status };
+  const key = 'bysReadinessV2';
+  function clearSession(){ try { sessionStorage.removeItem(key); } catch (_) {} }
+  function saveSession(values){ const answers=sanitizeValues(values); if(!answers) return false; try { sessionStorage.setItem(key, JSON.stringify({answers,expiresAt:Date.now()+30*60*1000})); return true; } catch (_) { return false; } }
+  function readSession(){ try { const saved=JSON.parse(sessionStorage.getItem(key)||'null'); if(saved && Number.isFinite(saved.expiresAt) && saved.expiresAt>Date.now()) { const valid=sanitizeValues(saved.answers); if(valid) return valid; } } catch (_) {} clearSession(); return null; }
+  return { config, sanitizeValues, analyze, status, saveSession, readSession, clearSession };
 })();
 window.SCORECARD = SCORECARD;

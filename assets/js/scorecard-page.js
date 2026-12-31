@@ -41,7 +41,7 @@
       if (!activeCard) return;
       const heading = activeCard.querySelector('h3');
       if (heading) heading.focus?.();
-      activeCard.scrollIntoView({behavior:'smooth', block:'start'});
+      activeCard.scrollIntoView?.({behavior:'auto', block:'start'});
     }
 
     function showQuestion(index) {
@@ -69,13 +69,6 @@
       input.addEventListener('change', function () {
         clearMissingState(this);
         updateProgress();
-        const card = this.closest('.question-card');
-        const idx = questionCards.indexOf(card);
-        if (idx >= 0 && idx < questionCards.length - 1) {
-          setTimeout(() => showQuestion(idx + 1), 100);
-        } else {
-          showQuestion(questionCards.length - 1);
-        }
       });
     });
 
@@ -104,13 +97,13 @@
         return false;
       }
       const analysis = window.SCORECARD ? window.SCORECARD.analyze(values) : null;
-      const encoded = window.SCORECARD ? window.SCORECARD.encodeAnswers(values) : values.join('');
       if (!analysis) return false;
-      const params = new URLSearchParams({ a: encoded, t: String(analysis.total), gaps: analysis.topGaps.join(',') });
-      window.location.href = `${analysis.bucket.file}?${params.toString()}`;
+      if (!SCORECARD.saveSession(values)) { if(errorBanner){ errorBanner.textContent='Browser session storage is unavailable. No answers were sent. Enable session storage and try again.'; errorBanner.classList.add('show'); } return false; }
+      window.location.href = analysis.bucket.file;
       return false;
     });
 
+    if (submitButton) submitButton.disabled=false;
     updateProgress();
     showQuestion(0);
     window.addEventListener('pageshow', function(){ updateProgress(); });
