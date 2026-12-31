@@ -49,6 +49,7 @@
       const successTarget = document.querySelector(form.dataset.successTarget || '');
       const errorTarget = document.querySelector(form.dataset.errorTarget || '');
       const button = form.querySelector('button[type="submit"]');
+      if (button?.disabled) return;
       const original = button ? button.textContent : '';
       const card = form.closest('.form-card');
 
@@ -64,6 +65,7 @@
         const response = await fetch(form.action, {
           method: 'POST',
           body: new FormData(form),
+          referrerPolicy: 'no-referrer',
           headers: { Accept: 'application/json' }
         });
         if (!response.ok) throw new Error('Failed');
@@ -99,34 +101,4 @@
 });
 })();
 
-(function(){
-  const STORAGE_KEY = 'bysLead';
-  function readStore(){
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch(e){ return {}; }
-  }
-  function writeStore(data){
-    const current = readStore();
-    const next = Object.assign({}, current, data);
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch(e){}
-  }
-  function captureFormData(form){
-    const fd = new FormData(form);
-    writeStore({
-      first_name: String(fd.get('first_name') || '').trim(),
-      name: String(fd.get('name') || fd.get('first_name') || '').trim(),
-      email: String(fd.get('email') || '').trim(),
-      role: String(fd.get('role') || '').trim(),
-      organization: String(fd.get('organization') || '').trim()
-    });
-  }
-  document.querySelectorAll('form[data-ajax-form]').forEach((form)=>{
-    form.addEventListener('submit', ()=> captureFormData(form), true);
-  });
-  const stored = readStore();
-  document.querySelectorAll('[data-autofill]').forEach((field)=>{
-    const key = field.dataset.autofill;
-    if (!field.value && stored[key]) field.value = stored[key];
-    if (!field.value && key === 'name' && stored.first_name) field.value = stored.first_name;
-    if (!field.value && key === 'first_name' && stored.name) field.value = stored.name;
-  });
-})();
+try { localStorage.removeItem('bysLead'); } catch (_) {}
